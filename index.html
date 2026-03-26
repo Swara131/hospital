@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediBook - Patient Appointment Scheduler</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1e40af;
+      --success: #10b981;
+      --gray: #64748b;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      background: white;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 30px;
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 15px;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-2px);
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 30px;
+    }
+
+    /* Calendar Section */
+    .calendar-section {
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .day-name {
+      font-weight: 600;
+      color: var(--gray);
+      padding: 10px 0;
+    }
+
+    .calendar-day {
+      height: 80px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .calendar-day:hover {
+      background: #f0f9ff;
+      border-color: var(--primary);
+    }
+
+    .calendar-day.today {
+      background: #dbeafe;
+      border-color: var(--primary);
+      font-weight: bold;
+    }
+
+    .calendar-day.other-month {
+      color: #94a3b8;
+    }
+
+    .calendar-day.has-appointment::after {
+      content: '';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 6px;
+      background: var(--success);
+      border-radius: 50%;
+    }
+
+    /* Appointment Form */
+    .appointment-form {
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      height: fit-content;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    /* Upcoming Appointments */
+    .upcoming-section {
+      margin-top: 30px;
+    }
+
+    .section-title {
+      font-size: 22px;
+      margin-bottom: 15px;
+      color: #1e2937;
+    }
+
+    .appointment-card {
+      background: white;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 12px;
+      border-left: 5px solid var(--primary);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .time {
+      font-weight: bold;
+      color: var(--primary);
+      font-size: 18px;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+      padding: 25px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .close {
+      font-size: 28px;
+      cursor: pointer;
+      color: #64748b;
+    }
+
+    .success-message {
+      display: none;
+      background: #d1fae5;
+      color: #065f46;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-content">
+        <div class="logo">MediBook</div>
+        <div class="nav-buttons">
+          <button class="btn-primary" onclick="showForm()">New Appointment</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-content">
+      <!-- Calendar -->
+      <div class="calendar-section">
+        <div class="calendar-header">
+          <button onclick="prevMonth()">← Previous</button>
+          <h2 id="monthYear"></h2>
+          <button onclick="nextMonth()">Next →</button>
+        </div>
+        
+        <div class="calendar-grid" id="calendarGrid">
+          <!-- Days will be generated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div>
+        <!-- Appointment Form -->
+        <div class="appointment-form">
+          <h2>Book Appointment</h2>
+          <form id="bookingForm">
+            <div class="form-group">
+              <label>Patient Name</label>
+              <input type="text" id="patientName" required>
+            </div>
+
+            <div class="form-group">
+              <label>Doctor</label>
+              <select id="doctor" required>
+                <option value="">Select Doctor</option>
+                <option value="Dr. Sarah Chen">Dr. Sarah Chen - Cardiologist</option>
+                <option value="Dr. Michael Rodriguez">Dr. Michael Rodriguez - General Physician</option>
+                <option value="Dr. Priya Sharma">Dr. Priya Sharma - Pediatrician</option>
+                <option value="Dr. James Kim">Dr. James Kim - Orthopedic</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="appointmentDate" required>
+            </div>
+
+            <div class="form-group">
+              <label>Time</label>
+              <select id="appointmentTime" required>
+                <option value="">Select Time</option>
+                <option value="09:00 AM">09:00 AM</option>
+                <option value="09:30 AM">09:30 AM</option>
+                <option value="10:00 AM">10:00 AM</option>
+                <option value="10:30 AM">10:30 AM</option>
+                <option value="11:00 AM">11:00 AM</option>
+                <option value="02:00 PM">02:00 PM</option>
+                <option value="02:30 PM">02:30 PM</option>
+                <option value="03:00 PM">03:00 PM</option>
+                <option value="04:00 PM">04:00 PM</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Reason for Visit</label>
+              <input type="text" id="reason" placeholder="e.g., Annual checkup, Follow-up" required>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width: 100%; padding: 14px;">
+              Confirm Appointment
+            </button>
+          </form>
+          <div id="successMessage" class="success-message">
+            ✅ Appointment booked successfully!
+          </div>
+        </div>
+
+        <!-- Upcoming Appointments -->
+        <div class="upcoming-section">
+          <h3 class="section-title">Upcoming Appointments</h3>
+          <div id="upcomingAppointments">
+            <!-- Populated by JavaScript -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div class="modal" id="successModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Appointment Confirmed!</h2>
+        <span class="close" onclick="closeModal()">×</span>
+      </div>
+      <p id="modalDetails" style="font-size: 16px; line-height: 1.6;"></p>
+      <button onclick="closeModal()" class="btn-primary" style="margin-top: 20px; width: 100%;">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let currentDate = new Date();
+    let appointments = [];
+
+    // Sample appointments
+    function loadSampleAppointments() {
+      appointments = [
+        {
+          id: 1,
+          patient: "Rahul Sharma",
+          doctor: "Dr. Sarah Chen",
+          date: "2026-03-28",
+          time: "10:00 AM",
+          reason: "Follow-up checkup"
+        },
+        {
+          id: 2,
+          patient: "Priya Patel",
+          doctor: "Dr. Michael Rodriguez",
+          date: "2026-03-29",
+          time: "02:30 PM",
+          reason: "Fever & Cough"
+        }
+      ];
+      renderUpcomingAppointments();
+    }
+
+    function generateCalendar() {
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      // Day names
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      days.forEach(day => {
+        const div = document.createElement('div');
+        div.className = 'day-name';
+        div.textContent = day;
+        grid.appendChild(div);
+      });
+
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+
+      document.getElementById('monthYear').textContent = 
+        currentDate.toLocaleString('default', { month: 'long' }) + ' ' + year;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      // Previous month padding
+      for (let i = 0; i < firstDay; i++) {
+        const day = document.createElement('div');
+        day.className = 'calendar-day other-month';
+        grid.appendChild(day);
+      }
+
+      // Current month days
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        
+        const dayEl = document.createElement('div');
+        dayEl.className = 'calendar-day';
+        
+        if (year === new Date().getFullYear() && 
+            month === new Date().getMonth() && 
+            day === new Date().getDate()) {
+          dayEl.classList.add('today');
+        }
+
+        dayEl.innerHTML = `<strong>${day}</strong>`;
+        
+        // Check if day has appointments
+        const hasAppt = appointments.some(appt => appt.date === dateStr);
+        if (hasAppt) dayEl.classList.add('has-appointment');
+
+        dayEl.onclick = () => selectDate(dateStr);
+        grid.appendChild(dayEl);
+      }
+    }
+
+    function prevMonth() {
+      currentDate.setMonth(currentDate.getMonth() - 1);
+      generateCalendar();
+    }
+
+    function nextMonth() {
+      currentDate.setMonth(currentDate.getMonth() + 1);
+      generateCalendar();
+    }
+
+    function selectDate(dateStr) {
+      document.getElementById('appointmentDate').value = dateStr;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderUpcomingAppointments() {
+      const container = document.getElementById('upcomingAppointments');
+      container.innerHTML = '';
+
+      appointments.forEach(appt => {
+        const card = document.createElement('div');
+        card.className = 'appointment-card';
+        card.innerHTML = `
+          <div class="time">${appt.time}</div>
+          <strong>${appt.patient}</strong><br>
+          <small>${appt.doctor}</small><br>
+          <small style="color: #64748b;">${appt.reason}</small>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function showForm() {
+      document.getElementById('bookingForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closeModal() {
+      document.getElementById('successModal').style.display = 'none';
+    }
+
+    // Form Submission
+    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const newAppointment = {
+        id: Date.now(),
+        patient: document.getElementById('patientName').value,
+        doctor: document.getElementById('doctor').value,
+        date: document.getElementById('appointmentDate').value,
+        time: document.getElementById('appointmentTime').value,
+        reason: document.getElementById('reason').value
+      };
+
+      appointments.unshift(newAppointment); // Add to top
+
+      // Show success
+      document.getElementById('successMessage').style.display = 'block';
+      
+      setTimeout(() => {
+        document.getElementById('successMessage').style.display = 'none';
+      }, 3000);
+
+      // Show detailed modal
+      const modal = document.getElementById('successModal');
+      const details = document.getElementById('modalDetails');
+      
+      details.innerHTML = `
+        <strong>Patient:</strong> ${newAppointment.patient}<br><br>
+        <strong>Doctor:</strong> ${newAppointment.doctor}<br><br>
+        <strong>Date:</strong> ${newAppointment.date}<br>
+        <strong>Time:</strong> ${newAppointment.time}<br><br>
+        <strong>Reason:</strong> ${newAppointment.reason}
+      `;
+      
+      modal.style.display = 'flex';
+
+      // Reset form
+      this.reset();
+      
+      // Refresh calendar and upcoming list
+      generateCalendar();
+      renderUpcomingAppointments();
+    });
+
+    // Initialize
+    window.onload = function() {
+      loadSampleAppointments();
+      generateCalendar();
+      
+      // Set default date to today
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('appointmentDate').value = today;
+    };
+  </script>
+</body>
+</html>
